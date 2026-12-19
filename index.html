@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>记忆卡 · 闪卡学习</title>
+<meta name="description" content="本地优先的闪卡（记忆卡）学习工具，支持间隔重复复习，手机电脑都能用。">
+<meta name="theme-color" content="#f3f4f8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="记忆卡">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+:root{
+  --bg:#f3f4f8;--bg-soft:#e9ecf4;--card:#ffffff;--card-2:#f6f7fb;
+  --text:#1c2230;--muted:#667085;--line:#e4e7ef;
+  --accent:#4f46e5;--accent-strong:#4338ca;--accent-soft:#eef0ff;
+  --green:#16a34a;--green-soft:#e6f6ec;
+  --orange:#d97706;--orange-soft:#fdf1e0;
+  --red:#dc2626;--red-soft:#fdeaea;
+  --blue:#2563eb;--blue-soft:#e8f0fe;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.06);
+  --radius:16px;
+}
+[data-theme="dark"]{
+  --bg:#0e1017;--bg-soft:#1a1e2c;--card:#171a26;--card-2:#1e2231;
+  --text:#e8eaf2;--muted:#9aa3b5;--line:#262b3d;
+  --accent:#818cf8;--accent-strong:#a5b4fc;--accent-soft:#222747;
+  --green:#4ade80;--green-soft:#13261b;
+  --orange:#fbbf24;--orange-soft:#2a2114;
+  --red:#f87171;--red-soft:#2b1a1c;
+  --blue:#60a5fa;--blue-soft:#182235;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35);
+}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.55;
+  min-height:100vh;min-height:100dvh;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;color:inherit}
+input,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+
+/* ---------- 顶栏 ---------- */
+.app-header{
+  position:sticky;top:0;z-index:50;
+  background:var(--bg);
+  background:color-mix(in srgb,var(--bg) 84%,transparent);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+  padding-top:env(safe-area-inset-top);
+}
+.header-inner{max-width:1000px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
+.brand svg{width:26px;height:26px;border-radius:7px;display:block;flex-shrink:0}
+.app-header nav{display:flex;gap:4px}
+.app-header nav a{padding:7px 12px;border-radius:10px;color:var(--muted);font-weight:600;font-size:14px}
+.app-header nav a:hover{background:var(--bg-soft)}
+.app-header nav a.active{background:var(--accent-soft);color:var(--accent-strong)}
+
+main{max-width:1000px;margin:0 auto;padding:18px 16px 96px}
+h1{font-size:22px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 12px}
+.section-head h1{margin:0}
+
+/* ---------- 首页 ---------- */
+.home-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:2px}
+@media(min-width:640px){.home-stats{grid-template-columns:repeat(4,1fr)}}
+.stat-chip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.stat-chip span{color:var(--muted);font-size:12px}
+.stat-chip b{font-size:18px}
+
+/* ---------- 按钮 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;transition:transform .08s,filter .15s}
+.btn:hover{filter:brightness(.97)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-danger{background:var(--red-soft);border-color:transparent;color:var(--red)}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px}
+.icon-btn{background:none;border:none;color:var(--muted);font-size:16px;padding:6px 8px;border-radius:8px;line-height:1}
+.icon-btn:hover{background:var(--accent-soft);color:var(--accent-strong)}
+
+/* ---------- 牌组 ---------- */
+.deck-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:640px){.deck-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:960px){.deck-grid{grid-template-columns:repeat(3,1fr)}}
+.deck-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);cursor:pointer;display:flex;flex-direction:column;gap:10px;transition:transform .12s,box-shadow .12s}
+.deck-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(16,24,40,.12)}
+.deck-name{font-weight:700;font-size:16px}
+.deck-desc{color:var(--muted);font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.deck-meta{display:flex;flex-wrap:wrap;gap:6px}
+.deck-actions{display:flex;gap:8px;margin-top:auto}
+.deck-actions .btn{flex:1;padding:9px 10px}
+
+/* ---------- 徽标 ---------- */
+.chip{display:inline-flex;align-items:center;background:var(--bg-soft);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip-due{background:var(--red-soft);color:var(--red);border-color:transparent}
+.chip-new{background:var(--green-soft);color:var(--green);border-color:transparent}
+.chip-soon{background:var(--orange-soft);color:var(--orange);border-color:transparent}
+.chip-later{background:var(--blue-soft);color:var(--blue);border-color:transparent}
+
+/* ---------- 进度条 ---------- */
+.bar{height:8px;border-radius:999px;background:var(--bg-soft);overflow:hidden;flex:1;min-width:40px}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+
+/* ---------- 空状态 ---------- */
+.empty{text-align:center;padding:70px 20px}
+.empty-icon{font-size:56px;margin-bottom:10px}
+.empty h2{margin-bottom:6px}
+.empty p{color:var(--muted);margin-bottom:18px}
+.empty-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.empty-small{text-align:center;color:var(--muted);padding:34px 10px}
+
+/* ---------- 牌组详情 ---------- */
+.deck-head{margin-bottom:12px}
+.back{display:inline-block;color:var(--muted);font-size:14px;margin-bottom:8px;padding:4px 8px 4px 0}
+.back:hover{color:var(--accent-strong)}
+.deck-head h1{font-size:20px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.search{width:100%;margin-bottom:12px}
+
+/* ---------- 表单 ---------- */
+.input{width:100%;background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;outline:none}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea.input{resize:vertical;min-height:70px;line-height:1.5}
+.field{display:block;margin-bottom:12px}
+.field-label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.field input[type="number"]{max-width:150px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.target-row{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.import-count{margin:8px 0 2px}
+.import-count b{color:var(--text)}
+
+/* ---------- 卡片列表 ---------- */
+.card-list{display:flex;flex-direction:column;gap:8px}
+.card-row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+.card-row-main{flex:1;min-width:0}
+.card-front{font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.card-back{color:var(--muted);margin-top:8px;white-space:pre-wrap;word-break:break-word;border-top:1px dashed var(--line);padding-top:8px;font-size:14px}
+.card-row-actions{display:flex;gap:2px;flex-shrink:0}
+
+/* ---------- 悬浮添加按钮 ---------- */
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:var(--accent);color:#fff;font-size:26px;border:none;box-shadow:0 6px 18px rgba(79,70,229,.4);z-index:40;display:flex;align-items:center;justify-content:center}
+
+/* ---------- 学习页 ---------- */
+.study-top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.study-top .back{flex-shrink:0;margin:0}
+.study-progress{flex:1;display:flex;flex-direction:column;gap:6px}
+.study-meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);gap:8px}
+.study-card{position:relative;height:min(46vh,340px);min-height:230px;cursor:pointer;perspective:1200px}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;padding:26px;text-align:center;transition:transform .4s cubic-bezier(.2,.7,.3,1);overflow:hidden}
+.face-back{transform:rotateY(180deg)}
+.study-card.flipped .face-front{transform:rotateY(180deg)}
+.study-card.flipped .face-back{transform:rotateY(360deg)}
+.study-text{font-size:22px;font-weight:600;white-space:pre-wrap;word-break:break-word;max-height:100%;max-width:100%;overflow:auto;margin:auto 0}
+.study-front-mini{margin-top:14px;color:var(--muted);font-size:14px;border-top:1px dashed var(--line);padding-top:12px;max-width:100%;overflow:auto}
+.study-hint{position:absolute;bottom:14px;left:0;right:0;color:var(--muted);font-size:12.5px;text-align:center}
+.grades{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+@media(min-width:560px){.grades{grid-template-columns:repeat(4,1fr)}}
+.grade-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:13px 8px;border-radius:14px;border:1px solid transparent;font-weight:700;font-size:15px;color:#fff;transition:transform .08s,filter .15s}
+.grade-btn:hover{filter:brightness(1.08)}
+.grade-btn:active{transform:scale(.96)}
+.grade-btn span{font-size:12px;font-weight:500;opacity:.92}
+.btn-again{background:var(--red)}
+.btn-hard{background:var(--orange)}
+.btn-good{background:var(--green)}
+.btn-easy{background:var(--blue)}
+.kbd-hint{text-align:center;color:var(--muted);font-size:12px;margin-top:14px}
+.study-end{text-align:center;padding:46px 16px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);margin-top:10px}
+.end-icon{font-size:52px}
+.study-end h1{margin:10px 0}
+.study-end p{color:var(--muted);margin-bottom:20px}
+.study-end p b{color:var(--text)}
+.end-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ---------- 统计 ---------- */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 18px}
+@media(min-width:640px){.stats-grid{grid-template-columns:repeat(6,1fr)}}
+.stat-tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.stat-tile b{font-size:22px}
+.stat-tile span{color:var(--muted);font-size:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.panel h2{font-size:15px;margin-bottom:12px}
+.chart{width:100%;height:auto;display:block}
+.forecast{display:flex;flex-direction:column;gap:10px}
+.forecast-row{display:flex;align-items:center;gap:10px;font-size:13px}
+.forecast-row>span{width:54px;color:var(--muted);flex-shrink:0}
+.forecast-row b{width:46px;text-align:right;font-size:12.5px;color:var(--muted);font-weight:600}
+.deck-progress{margin-bottom:14px}
+.deck-progress:last-child{margin-bottom:0}
+.deck-progress-head{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;gap:8px}
+
+/* ---------- 设置 ---------- */
+.theme-box{display:flex;gap:8px;flex-wrap:wrap}
+.theme-option{display:flex;align-items:center;gap:6px;background:var(--card-2);border:1px solid var(--line);padding:9px 14px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:600}
+.theme-option input{accent-color:var(--accent)}
+.about{margin-top:14px;color:var(--muted);font-size:12.5px;line-height:1.7}
+
+/* ---------- 弹窗 ---------- */
+.overlay{position:fixed;inset:0;background:rgba(10,12,20,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.dialog{background:var(--card);border-radius:18px;width:100%;max-width:520px;max-height:min(86vh,720px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);overflow:hidden}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}
+.dialog-head h3{font-size:16px}
+.dialog-body{padding:10px 18px;overflow-y:auto}
+.dialog-foot{display:flex;gap:10px;justify-content:flex-end;padding:8px 18px 18px;flex-wrap:wrap}
+.dialog-foot .btn{min-width:88px}
+.modal-open{overflow:hidden}
+
+/* ---------- 提示 ---------- */
+.toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);background:rgba(20,24,36,.92);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:200;max-width:86vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- 手机端大字体、大按钮优化 ---------- */
+button{touch-action:manipulation}
+.study-card,.deck-card{touch-action:manipulation}
+@media (max-width:640px){
+  body{font-size:16px}
+  main{padding:14px 12px 110px}
+  h1{font-size:24px}
+  .section-head{margin:14px 0 12px}
+  .section-head h1{font-size:21px}
+  .app-header nav a{font-size:15px;padding:9px 12px;border-radius:12px}
+  .brand{font-size:18px}
+  .brand svg{width:28px;height:28px}
+  .btn{font-size:15px;padding:12px 16px;border-radius:14px;min-height:46px}
+  .btn-sm{padding:8px 12px;font-size:14px}
+  .icon-btn{font-size:20px;padding:9px 10px;border-radius:10px}
+  .home-stats{gap:8px}
+  .stat-chip{padding:14px;border-radius:16px}
+  .stat-chip span{font-size:13px}
+  .stat-chip b{font-size:20px}
+  .deck-grid{gap:12px}
+  .deck-card{padding:18px;border-radius:18px;gap:12px}
+  .deck-name{font-size:18px}
+  .deck-desc{font-size:14px}
+  .deck-meta{gap:8px}
+  .chip{font-size:13px;padding:3px 12px}
+  .bar{height:10px}
+  .toolbar{gap:10px}
+  .toolbar .btn{flex:1 1 auto}
+  .search{font-size:16px}
+  .input{font-size:16px;padding:12px 14px;border-radius:14px}
+  textarea.input{min-height:90px}
+  .field-label{font-size:14px;margin-bottom:8px}
+  .hint{font-size:13.5px;line-height:1.6}
+  .card-list{gap:10px}
+  .card-row{padding:14px;border-radius:16px;gap:8px}
+  .card-front{font-size:16px}
+  .card-back{font-size:15px}
+  .card-row-actions{gap:4px}
+  .study-top{margin-bottom:14px;gap:10px}
+  .study-meta{font-size:14px}
+  .study-card{min-height:280px}
+  .study-text{font-size:24px}
+  .study-front-mini{font-size:15px}
+  .study-hint{font-size:13.5px;bottom:16px}
+  .grades{gap:10px;margin-top:14px}
+  .grade-btn{padding:16px 8px;border-radius:16px;font-size:16px}
+  .grade-btn span{font-size:13px}
+  .kbd-hint{font-size:13px;margin-top:12px}
+  .study-end{padding:40px 14px;border-radius:20px}
+  .study-end h1{font-size:23px}
+  .study-end p{font-size:15px}
+  .end-icon{font-size:60px}
+  .stats-grid{gap:8px;margin:12px 0 16px}
+  .stat-tile{padding:16px 8px;border-radius:16px}
+  .stat-tile b{font-size:24px}
+  .stat-tile span{font-size:13px}
+  .panel{padding:18px;border-radius:18px;margin-bottom:12px}
+  .panel h2{font-size:17px}
+  .theme-option{font-size:15px;padding:11px 16px;border-radius:14px}
+  .target-row{gap:8px}
+  .import-count{font-size:14px}
+  .empty{padding:60px 16px}
+  .empty-icon{font-size:64px}
+  .empty h2{font-size:21px}
+  .empty p{font-size:15px}
+  .fab{width:58px;height:58px;font-size:28px;right:16px}
+  .dialog{border-radius:20px}
+  .dialog-head h3{font-size:18px}
+  .dialog-body{padding:12px 18px}
+  .dialog-foot .btn{min-height:46px;font-size:15px;min-width:96px}
+  .toast{font-size:15px;padding:12px 20px}
+}
+/* ---------- 界面字体大小设置（标准/大/超大） ---------- */
+[data-fontsize="large"] body{font-size:17.5px}
+[data-fontsize="large"] h1{font-size:26px}
+[data-fontsize="large"] .deck-name{font-size:20px}
+[data-fontsize="large"] .card-front{font-size:18px}
+[data-fontsize="large"] .card-back{font-size:16.5px}
+[data-fontsize="large"] .study-text{font-size:28px}
+[data-fontsize="large"] .btn{font-size:16.5px}
+[data-fontsize="large"] .chip{font-size:14px}
+[data-fontsize="large"] .input{font-size:17px}
+[data-fontsize="large"] .stat-chip b{font-size:22px}
+[data-fontsize="large"] .stat-tile b{font-size:26px}
+[data-fontsize="large"] .panel h2{font-size:18px}
+[data-fontsize="large"] .kbd-hint{font-size:14px}
+[data-fontsize="xlarge"] body{font-size:19px}
+[data-fontsize="xlarge"] h1{font-size:28px}
+[data-fontsize="xlarge"] .deck-name{font-size:22px}
+[data-fontsize="xlarge"] .card-front{font-size:20px}
+[data-fontsize="xlarge"] .card-back{font-size:18px}
+[data-fontsize="xlarge"] .study-text{font-size:32px}
+[data-fontsize="xlarge"] .btn{font-size:18px}
+[data-fontsize="xlarge"] .chip{font-size:15px}
+[data-fontsize="xlarge"] .input{font-size:18px}
+[data-fontsize="xlarge"] .stat-chip b{font-size:24px}
+[data-fontsize="xlarge"] .stat-tile b{font-size:28px}
+[data-fontsize="xlarge"] .panel h2{font-size:19px}
+[data-fontsize="xlarge"] .kbd-hint{font-size:15px}
+@media(prefers-reduced-motion:reduce){
+  .face,.btn,.deck-card,.grade-btn{transition:none!important}
+}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <a class="brand" href="#/home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#4f46e5"/><rect x="14" y="20" width="36" height="28" rx="6" fill="#fff"/><rect x="20" y="27" width="24" height="4" rx="2" fill="#c7d2fe"/><rect x="20" y="35" width="16" height="4" rx="2" fill="#c7d2fe"/><circle cx="44" cy="42" r="4" fill="#fbbf24"/></svg>
+      记忆卡
+    </a>
+    <nav>
+      <a href="#/home" data-nav="home">首页</a>
+      <a href="#/stats" data-nav="stats">统计</a>
+      <a href="#/settings" data-nav="settings">设置</a>
+    </nav>
+  </div>
+</header>
+<main id="main"></main>
+<button id="fab" class="fab hidden" title="添加卡片" aria-label="添加卡片">＋</button>
+<div id="overlay" class="overlay hidden"></div>
+<div id="toast" class="toast" role="status"></div>
+<noscript><div style="padding:40px;text-align:center">需要启用 JavaScript 才能使用记忆卡。</div></noscript>
+<script>
+'use strict';
+/* ================= 工具函数 ================= */
+var $=function(s,r){r=r||document;return r.querySelector(s);};
+var $$=function(s,r){r=r||document;return Array.prototype.slice.call(r.querySelectorAll(s));};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function pad(n){return String(n).padStart(2,'0');}
+function dateStr(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function todayStr(){return dateStr();}
+function addDays(s,n){var d=new Date(s+'T00:00:00');if(isNaN(d.getTime()))return s;d.setDate(d.getDate()+n);return dateStr(d);}
+function dayDiff(s){var a=new Date(s+'T00:00:00'),b=new Date(todayStr()+'T00:00:00');return Math.round((b-a)/86400000);}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
+
+/* ================= 数据 ================= */
+var STORE_KEY='flashcards.data.v1';
+var state=null;
+var main=document.getElementById('main');
+var overlay=document.getElementById('overlay');
+var fab=document.getElementById('fab');
+
+function newCard(front,back){return {id:uid(),front:front,back:back,addedAt:todayStr(),due:null,interval:0,ease:2.5,reps:0,lapses:0,lastReviewed:null};}
+function newDeck(name,desc){return {id:uid(),name:name,desc:desc||'',createdAt:todayStr(),cards:[]};}
+function migrate(s){
+  s.v=1;
+  s.settings=Object.assign({dailyNew:20,theme:'auto',fontSize:'normal'},s.settings||{});
+  s.stats=Object.assign({reviewsByDay:{},newByDay:{},total:0},s.stats||{});
+  if(!Array.isArray(s.decks))s.decks=[];
+  s.decks.forEach(function(d){if(!Array.isArray(d.cards))d.cards=[];});
+  return s;
+}
+function freshState(){return migrate({decks:[],settings:{},stats:{}});}
+function initState(){
+  var s=null;
+  try{var raw=localStorage.getItem(STORE_KEY);if(raw)s=JSON.parse(raw);}catch(e){}
+  if(s&&Array.isArray(s.decks))state=migrate(s);else state=freshState();
+  try{localStorage.setItem('__mc_test__','1');localStorage.removeItem('__mc_test__');}
+  catch(e){setTimeout(function(){showToast('⚠ 浏览器存储不可用，数据将无法保存，请及时导出备份');},1200);}
+}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){}}
+function getDeck(id){return state.decks.find(function(d){return d.id===id;})||null;}
+
+/* ================= 主题 ================= */
+function applyTheme(){
+  var t=state.settings.theme||'auto';
+  var dark=false;
+  try{dark=(t==='dark')||(t==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);}catch(e){}
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  var m=document.querySelector('meta[name="theme-color"]');
+  if(m)m.setAttribute('content',dark?'#0e1017':'#f3f4f8');
+}
+function applyFontSize(){
+  var v=state.settings.fontSize;
+  document.documentElement.setAttribute('data-fontsize',(v==='large'||v==='xlarge')?v:'normal');
+}
+
+/* ================= 提示 ================= */
+var toastTimer=null;
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove('show');},2400);
+}
+
+/* ================= 路由 ================= */
+function parseHash(){
+  var raw=location.hash.replace(/^#\/?/,'');
+  var parts=raw.split('/').filter(Boolean);
+  return {h:parts[0]||'home',parts:parts.slice(1)};
+}
+function navigate(h){
+  if(location.hash===h)render();else location.hash=h;
+}
+function nav(name){
+  $$('.app-header nav a').forEach(function(a){a.classList.toggle('active',a.getAttribute('data-nav')===name);});
+}
+function render(){
+  fab.classList.add('hidden');
+  var r=parseHash(),h=r.h,parts=r.parts;
+  if(h==='home'){browseQuery='';renderHome();nav('home');}
+  else if(h==='deck'&&parts[0]){renderDeck(parts[0]);nav('home');}
+  else if(h==='study'&&parts[0]){
+    if(!session||session.deckId!==parts[0]){session=null;navigate('#/deck/'+parts[0]);return;}
+    renderStudy();nav('home');
+  }
+  else if(h==='stats'){renderStats();nav('stats');}
+  else if(h==='settings'){renderSettings();nav('settings');}
+  else{navigate('#/home');}
+}
+window.addEventListener('hashchange',render);
+
+/* ================= 首页 ================= */
+function statChip(label,val){var n=el('div','stat-chip');n.innerHTML='<span>'+esc(label)+'</span><b>'+esc(val)+'</b>';return n;}
+
+function renderHome(){
+  main.innerHTML='';
+  var today=todayStr();
+  var st=state.stats;
+  var dueTotal=state.decks.reduce(function(n,d){return n+d.cards.filter(function(c){return c.due&&c.due<=today;}).length;},0);
+  var newTotal=state.decks.reduce(function(n,d){return n+d.cards.filter(function(c){return !c.due;}).length;},0);
+  var strip=el('div','home-stats');
+  strip.append(
+    statChip('今日已复习',(Number(st.reviewsByDay[today])||0)+' 张'),
+    statChip('连续学习',computeStreak()+' 天'),
+    statChip('待复习',dueTotal+' 张'),
+    statChip('新卡片',newTotal+' 张')
+  );
+  main.append(strip);
+  var head=el('div','section-head');
+  var newB=el('button','btn btn-primary','＋ 新建牌组');
+  newB.addEventListener('click',function(){openDeckForm();});
+  var impB=el('button','btn','⬆ 导入');
+  impB.addEventListener('click',function(){openImportForm();});
+  head.append(el('h1',null,'我的牌组'),impB,newB);
+  main.append(head);
+  if(!state.decks.length){
+    var empty=el('div','empty');
+    empty.innerHTML='<div class="empty-icon">🃏</div><h2>还没有牌组</h2><p>创建一个牌组，开始你的记忆之旅</p><div class="empty-actions"></div>';
+    var b1=el('button','btn btn-primary','＋ 新建牌组');b1.addEventListener('click',function(){openDeckForm();});
+    var b2=el('button','btn','载入示例牌组');b2.addEventListener('click',function(){addSampleDeck();render();});
+    var b3=el('button','btn','⬆ 导入');b3.addEventListener('click',function(){openImportForm();});
+    $('.empty-actions',empty).append(b1,b2,b3);
+    main.append(empty);
+    return;
+  }
+  var grid=el('div','deck-grid');
+  state.decks.forEach(function(d){
+    var total=d.cards.length;
+    var learned=d.cards.filter(function(c){return (Number(c.reps)||0)>0;}).length;
+    var due=d.cards.filter(function(c){return c.due&&c.due<=today;}).length;
+    var fresh=d.cards.filter(function(c){return !c.due;}).length;
+    var pct=total?Math.round(learned/total*100):0;
+    var card=el('div','deck-card');
+    card.innerHTML='<div class="deck-name">'+esc(d.name||'未命名牌组')+'</div>'
+      +(d.desc?'<div class="deck-desc">'+esc(d.desc)+'</div>':'')
+      +'<div class="deck-meta"><span class="chip">'+total+' 张</span>'
+      +(due?'<span class="chip chip-due">待复习 '+due+'</span>':'')
+      +(fresh?'<span class="chip chip-new">新 '+fresh+'</span>':'')
+      +'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="deck-actions"></div>';
+    var studyB=el('button','btn btn-primary','开始学习');
+    studyB.addEventListener('click',function(e){e.stopPropagation();startStudy(d.id);});
+    var browseB=el('button','btn','浏览');
+    browseB.addEventListener('click',function(e){e.stopPropagation();navigate('#/deck/'+d.id);});
+    $('.deck-actions',card).append(studyB,browseB);
+    card.addEventListener('click',function(){navigate('#/deck/'+d.id);});
+    grid.append(card);
+  });
+  main.append(grid);
+}
+
+/* ================= 牌组详情 ================= */
+var browseQuery='';
+function dueBadge(card){
+  if(!card.due)return {text:'新卡',cls:'chip-new'};
+  var d=dayDiff(card.due);
+  if(d<=0)return {text:'待复习',cls:'chip-due'};
+  if(d===1)return {text:'明天',cls:'chip-soon'};
+  return {text:d+' 天后',cls:'chip-later'};
+}
+
+function renderDeck(id){
+  var deck=getDeck(id);
+  if(!deck){navigate('#/home');return;}
+  var today=todayStr();
+  var due=deck.cards.filter(function(c){return c.due&&c.due<=today;}).length;
+  var fresh=deck.cards.filter(function(c){return !c.due;}).length;
+  main.innerHTML='';
+  var head=el('div','deck-head');
+  head.innerHTML='<a class="back" href="#/home">← 返回</a><h1>'+esc(deck.name||'未命名牌组')+'</h1>'
+    +(deck.desc?'<p class="deck-desc">'+esc(deck.desc)+'</p>':'');
+  main.append(head);
+  var toolbar=el('div','toolbar');
+  var studyB=el('button','btn btn-primary','开始学习'+((due||fresh)?' · '+((due?due+' 待复习':'')+(due&&fresh?' · ':'')+(fresh?fresh+' 新卡':'')):''));
+  studyB.addEventListener('click',function(){startStudy(deck.id);});
+  var addB=el('button','btn','＋ 添加卡片');addB.addEventListener('click',function(){openCardForm(deck);});
+  var batchB=el('button','btn','批量添加');batchB.addEventListener('click',function(){openBatchForm(deck);});
+  var editB=el('button','btn','编辑牌组');editB.addEventListener('click',function(){openDeckForm(deck);});
+  var delB=el('button','btn btn-danger','删除牌组');
+  delB.addEventListener('click',function(){
+    if(confirm('确定删除牌组「'+deck.name+'」及其 '+deck.cards.length+' 张卡片吗？此操作不可恢复。')){
+      state.decks=state.decks.filter(function(x){return x.id!==deck.id;});
+      save();showToast('牌组已删除');navigate('#/home');
+    }
+  });
+  toolbar.append(studyB,addB,batchB,editB,delB);
+  var search=el('input','input search');
+  search.type='search';search.placeholder='搜索卡片（正面或背面）…';search.value=browseQuery;
+  main.append(toolbar,search);
+  var list=el('div','card-list');main.append(list);
+  function draw(){
+    var q=search.value.trim().toLowerCase();
+    list.innerHTML='';
+    var cards=deck.cards.slice();
+    if(q)cards=cards.filter(function(c){return String(c.front+' '+c.back).toLowerCase().indexOf(q)>=0;});
+    if(!cards.length){
+      list.append(el('div','empty-small',q?'没有匹配的卡片':'还没有卡片，点击上方「添加卡片」开始吧'));
+      return;
+    }
+    cards.forEach(function(c){
+      var row=el('div','card-row');
+      var b=dueBadge(c);
+      row.innerHTML='<div class="card-row-main"><div class="card-front">'+esc(c.front)+'</div><div class="card-back hidden">'+esc(c.back)+'</div></div>'
+        +'<span class="chip '+b.cls+'">'+b.text+'</span>';
+      var acts=el('div','card-row-actions');
+      var eb=el('button','icon-btn','✎');eb.title='编辑';
+      eb.addEventListener('click',function(e){e.stopPropagation();openCardForm(deck,c);});
+      var rb=el('button','icon-btn','↺');rb.title='重置为新卡';
+      rb.addEventListener('click',function(e){e.stopPropagation();if(confirm('将这张卡片恢复为新卡并清除学习进度？')){Object.assign(c,newCard(c.front,c.back));save();render();}});
+      var db=el('button','icon-btn','🗑');db.title='删除';
+      db.addEventListener('click',function(e){e.stopPropagation();if(confirm('删除这张卡片？')){deck.cards=deck.cards.filter(function(x){return x.id!==c.id;});save();render();}});
+      acts.append(eb,rb,db);row.append(acts);
+      row.addEventListener('click',function(){var bk=$('.card-back',row);bk.classList.toggle('hidden');});
+      list.append(row);
+    });
+  }
+  search.addEventListener('input',function(){browseQuery=search.value;draw();});
+  draw();
+  fab.classList.remove('hidden');
+  fab.onclick=function(){openCardForm(deck);};
+}
+
+/* ================= 间隔重复学习 ================= */
+var session=null;
+
+function applyGrade(card,g){
+  card.reps=Number(card.reps)||0;card.ease=Number(card.ease)||2.5;card.interval=Number(card.interval)||0;
+  var today=todayStr(),iv=card.interval;
+  if(g==='again'){
+    card.ease=Math.max(1.3,card.ease-0.2);
+    card.interval=0;card.reps=0;card.lapses=(Number(card.lapses)||0)+1;card.due=today;
+  }else if(g==='hard'){
+    card.ease=Math.max(1.3,card.ease-0.15);
+    iv=card.reps===0?1:Math.max(1,Math.round(iv*1.2));
+    card.interval=iv;card.reps+=1;card.due=addDays(today,iv);
+  }else if(g==='good'){
+    iv=card.reps===0?1:card.reps===1?3:Math.max(1,Math.round(iv*card.ease));
+    card.interval=iv;card.reps+=1;card.due=addDays(today,iv);
+  }else{
+    card.ease=Math.min(3.5,card.ease+0.15);
+    iv=card.reps===0?3:Math.max(1,Math.round(iv*card.ease*1.3));
+    card.interval=iv;card.reps+=1;card.due=addDays(today,iv);
+  }
+  card.lastReviewed=today;
+}
+
+function gradePreview(card){
+  function sim(g){
+    var c={interval:card.interval||0,reps:card.reps||0,ease:card.ease||2.5,due:null};
+    applyGrade(c,g);return c.interval;
+  }
+  return {again:'待会再学',hard:sim('hard')+' 天',good:sim('good')+' 天',easy:sim('easy')+' 天'};
+}
+
+function startStudy(deckId){
+  var deck=getDeck(deckId);
+  if(!deck){navigate('#/home');return;}
+  var today=todayStr();
+  var due=deck.cards.filter(function(c){return c.due&&c.due<=today;});
+  var quota=Math.max(0,(Number(state.settings.dailyNew)||20)-((state.stats.newByDay||{})[today]||0));
+  var fresh=shuffle(deck.cards.filter(function(c){return !c.due;}));
+  var news=fresh.slice(0,quota);
+  var queue=shuffle(due).concat(news).map(function(c){return c.id;});
+  if(!queue.length){
+    showToast(quota===0&&fresh.length?'该牌组没有到期卡片，今日新卡额度已用完':'该牌组暂时没有需要学习的卡片');
+    navigate('#/deck/'+deckId);return;
+  }
+  session={deckId:deckId,queue:queue,index:0,count:queue.length,reviewed:0,newLearned:0,againCount:0,requeued:{},flipped:false};
+  navigate('#/study/'+deckId);
+}
+
+function flipCard(cardEl){
+  if(!session||session.flipped)return;
+  session.flipped=true;
+  cardEl.classList.add('flipped');
+  var gb=$('.grades');
+  if(gb){gb.classList.remove('hidden');setTimeout(function(){gb.scrollIntoView({block:'nearest'});},60);}
+}
+
+function grade(g){
+  var s=session;
+  if(!s||!s.flipped)return;
+  var deck=getDeck(s.deckId);
+  var card=deck?deck.cards.find(function(c){return c.id===s.queue[s.index];}):null;
+  if(!deck||!card)return;
+  var isNew=!card.due;
+  applyGrade(card,g);
+  var today=todayStr(),st=state.stats;
+  st.reviewsByDay[today]=(Number(st.reviewsByDay[today])||0)+1;
+  st.total=(Number(st.total)||0)+1;
+  if(isNew){st.newByDay[today]=(Number(st.newByDay[today])||0)+1;s.newLearned++;}
+  if(g==='again'){s.againCount++;if(!s.requeued[card.id]){s.requeued[card.id]=true;s.queue.push(card.id);}}
+  s.reviewed++;s.index++;
+  save();renderStudy();
+}
+
+function renderStudy(){
+  var s=session,deck=s?getDeck(s.deckId):null;
+  if(!s||!deck){navigate('#/home');return;}
+  if(s.index>=s.queue.length){renderStudyEnd(deck);return;}
+  var card=deck.cards.find(function(c){return c.id===s.queue[s.index];});
+  if(!card){s.index++;renderStudy();return;}
+  s.flipped=false;
+  main.innerHTML='';
+  var topEl=el('div','study-top');
+  var back=el('a','back','← 退出');back.href='#/deck/'+deck.id;
+  var prog=el('div','study-progress');
+  var pct=Math.min(100,Math.round(s.reviewed/Math.max(1,s.count)*100));
+  prog.innerHTML='<div class="bar"><i style="width:'+pct+'%"></i></div>'
+    +'<div class="study-meta"><span>'+esc(deck.name)+'</span><span>剩余 '+(s.queue.length-s.index)+' 张</span></div>';
+  topEl.append(back,prog);
+  main.append(topEl);
+  var cardEl=el('div','study-card');
+  var front=el('div','face face-front');
+  front.innerHTML='<div class="study-text">'+esc(card.front)+'</div><div class="study-hint">点击卡片或按空格键显示答案</div>';
+  var backFace=el('div','face face-back');
+  backFace.innerHTML='<div class="study-text">'+esc(card.back)+'</div><div class="study-front-mini">'+esc(card.front)+'</div>';
+  cardEl.append(front,backFace);
+  cardEl.addEventListener('click',function(){flipCard(cardEl);});
+  main.append(cardEl);
+  var gradeBox=el('div','grades hidden');
+  var prev=gradePreview(card);
+  [
+    ['again','重来',prev.again,'btn-again'],
+    ['hard','困难',prev.hard,'btn-hard'],
+    ['good','良好',prev.good,'btn-good'],
+    ['easy','简单',prev.easy,'btn-easy']
+  ].forEach(function(item){
+    var b=el('button','grade-btn '+item[3]);
+    b.innerHTML='<b>'+item[1]+'</b><span>'+esc(item[2])+'</span>';
+    b.addEventListener('click',function(){grade(item[0]);});
+    gradeBox.append(b);
+  });
+  main.append(gradeBox);
+  main.append(el('div','kbd-hint','快捷键：空格 显示答案 · 1 重来 · 2 困难 · 3 良好 · 4 简单 · Esc 退出'));
+}
+
+function renderStudyEnd(deck){
+  var s=session;session=null;
+  main.innerHTML='';
+  var back=el('a','back','← 返回牌组');back.href='#/deck/'+deck.id;
+  var box=el('div','study-end');
+  box.innerHTML='<div class="end-icon">🎉</div><h1>本次学习完成！</h1>'
+    +'<p>共复习 <b>'+s.reviewed+'</b> 张卡片'
+    +(s.newLearned?'（其中新学 '+s.newLearned+' 张）':'')
+    +(s.againCount?'，需要重学 '+s.againCount+' 次':'')
+    +'</p>';
+  var btns=el('div','end-actions');
+  var b1=el('button','btn btn-primary','再学一组');b1.addEventListener('click',function(){startStudy(deck.id);});
+  var b2=el('button','btn','返回牌组');b2.addEventListener('click',function(){navigate('#/deck/'+deck.id);});
+  btns.append(b1,b2);box.append(btns);
+  main.append(back,box);
+}
+
+/* ================= 统计 ================= */
+function computeStreak(){
+  var by=state.stats.reviewsByDay||{},s=0,d=new Date();
+  if(!by[dateStr(d)])d.setDate(d.getDate()-1);
+  while(by[dateStr(d)]){s++;d.setDate(d.getDate()-1);if(s>3650)break;}
+  return s;
+}
+
+function renderStats(){
+  main.innerHTML='';
+  var today=todayStr(),st=state.stats;
+  var totalCards=state.decks.reduce(function(n,d){return n+d.cards.length;},0);
+  var tiles=[
+    ['牌组','个',state.decks.length],
+    ['卡片','张',totalCards],
+    ['累计复习','次',Number(st.total)||0],
+    ['今日复习','次',Number(st.reviewsByDay[today])||0],
+    ['今日新学','张',Number(st.newByDay[today])||0],
+    ['连续学习','天',computeStreak()]
+  ];
+  var grid=el('div','stats-grid');
+  tiles.forEach(function(t){
+    var n=el('div','stat-tile');
+    n.innerHTML='<b>'+t[2]+'</b><span>'+t[0]+'</span>';
+    grid.append(n);
+  });
+  main.append(el('h1',null,'学习统计'),grid);
+  /* 近7天柱状图 */
+  var chart=el('section','panel');
+  chart.append(el('h2',null,'近 7 天复习次数'));
+  var days=[];
+  for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);days.push(dateStr(d));}
+  var vals=days.map(function(dd){return Number(st.reviewsByDay[dd])||0;});
+  var max=Math.max(1,Math.max.apply(null,vals));
+  var W=700,H=180,pb=28,pt=10,bw=(W-16)/7;
+  var svg=el('svg','chart');
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  var inner='';
+  vals.forEach(function(v,i){
+    var h=Math.round((H-pb-pt)*v/max);
+    var x=8+i*bw,y=H-pb-h;
+    inner+='<rect x="'+x+'" y="'+y+'" width="'+(bw-14)+'" height="'+h+'" rx="6" fill="var(--accent)" opacity="'+(0.55+0.45*v/max)+'"></rect>'
+      +'<text x="'+(x+(bw-14)/2)+'" y="'+(y-6)+'" text-anchor="middle" font-size="11" fill="var(--muted)">'+v+'</text>'
+      +'<text x="'+(x+(bw-14)/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--muted)">'+days[i].slice(5)+'</text>';
+  });
+  svg.innerHTML=inner;
+  chart.append(svg);
+  main.append(chart);
+  /* 未来7天到期预测 */
+  var fore=el('section','panel');
+  fore.append(el('h2',null,'未来 7 天到期预测'));
+  var fv=[];
+  for(var k=0;k<7;k++){
+    var dd=addDays(today,k);
+    fv.push(state.decks.reduce(function(n,dk){return n+dk.cards.filter(function(c){return c.due===dd;}).length;},0));
+  }
+  var maxF=Math.max(1,Math.max.apply(null,fv));
+  var rows=el('div','forecast');
+  fv.forEach(function(n,idx){
+    var w=n?Math.max(8,Math.round(n/maxF*100)):0;
+    rows.innerHTML+='<div class="forecast-row"><span>'+(idx===0?'今天':idx===1?'明天':addDays(today,idx).slice(5))+'</span>'
+      +'<div class="bar"><i style="width:'+w+'%"></i></div><b>'+(n?n+' 张':'')+'</b></div>';
+  });
+  fore.append(rows);
+  main.append(fore);
+  /* 各牌组进度 */
+  if(state.decks.length){
+    var panel=el('section','panel');
+    panel.append(el('h2',null,'各牌组进度'));
+    state.decks.forEach(function(dk){
+      var learned=dk.cards.filter(function(c){return (Number(c.reps)||0)>0;}).length;
+      var due=dk.cards.filter(function(c){return c.due&&c.due<=today;}).length;
+      var r=el('div','deck-progress');
+      r.innerHTML='<div class="deck-progress-head"><span>'+esc(dk.name||'未命名牌组')+'</span><span class="muted small">'+learned+' / '+dk.cards.length+'</span></div>'
+        +'<div class="bar"><i style="width:'+(dk.cards.length?Math.round(learned/dk.cards.length*100):0)+'%"></i></div>'
+        +(due?'<div class="muted small">待复习 '+due+' 张</div>':'');
+      panel.append(r);
+    });
+    main.append(panel);
+  }
+}
+
+/* ================= 设置 ================= */
+var deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;});
+
+function renderSettings(){
+  main.innerHTML='';
+  main.append(el('h1',null,'设置'));
+  /* 学习 */
+  var p1=el('section','panel');
+  p1.append(el('h2',null,'学习'));
+  var dn=el('input','input');dn.type='number';dn.min='1';dn.max='999';dn.value=Number(state.settings.dailyNew)||20;
+  dn.addEventListener('change',function(){
+    state.settings.dailyNew=clamp(parseInt(dn.value,10)||20,1,999);
+    save();showToast('已保存：每天最多学习 '+state.settings.dailyNew+' 张新卡片');
+  });
+  p1.append(field('每日新卡上限',dn),el('p','hint','学习时每天最多引入的新卡片数量，到期复习不受此限制。'));
+  main.append(p1);
+  /* 外观 */
+  var p2=el('section','panel');
+  p2.append(el('h2',null,'外观'));
+  var themeBox=el('div','theme-box');
+  [['auto','跟随系统'],['light','浅色'],['dark','深色']].forEach(function(item){
+    var lab=el('label','theme-option');
+    var r=el('input','');r.type='radio';r.name='theme';r.value=item[0];r.checked=(state.settings.theme||'auto')===item[0];
+    r.addEventListener('change',function(){if(r.checked){state.settings.theme=item[0];save();applyTheme();}});
+    lab.append(r,el('span',null,item[1]));
+    themeBox.append(lab);
+  });
+  p2.append(themeBox);
+  var fsBox=el('div','theme-box');
+  [['normal','标准'],['large','大'],['xlarge','超大']].forEach(function(item){
+    var lab2=el('label','theme-option');
+    var r2=el('input','');r2.type='radio';r2.name='fontsize';r2.value=item[0];r2.checked=(state.settings.fontSize||'normal')===item[0];
+    r2.addEventListener('change',function(){if(r2.checked){state.settings.fontSize=item[0];save();applyFontSize();}});
+    lab2.append(r2,el('span',null,item[1]));
+    fsBox.append(lab2);
+  });
+  p2.append(el('p','hint','界面字体大小（手机上看不清时选「大」或「超大」）'),fsBox);
+  main.append(p2);
+  /* 数据 */
+  var p3=el('section','panel');
+  p3.append(el('h2',null,'数据备份与恢复'));
+  var row=el('div','btn-row');
+  var exp=el('button','btn','⬇ 导出全部数据');
+  exp.addEventListener('click',exportData);
+  var imp=el('button','btn','⬆ 导入数据');
+  var fileInput=el('input','');fileInput.type='file';fileInput.accept='.json,.csv,.txt,application/json,text/csv,text/plain';fileInput.style.display='none';
+  imp.addEventListener('click',function(){fileInput.click();});
+  fileInput.addEventListener('change',function(){
+    var f=fileInput.files&&fileInput.files[0];
+    if(!f)return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      var text=String(rd.result);
+      var isJson=/\.json$/i.test(f.name);
+      if(isJson){
+        try{
+          var data=JSON.parse(text);
+          if(data&&Array.isArray(data.decks)){askImport(data);return;}
+        }catch(e){}
+      }
+      var isCsv=/\.csv$/i.test(f.name);
+      var cards=parseCardsText(text,{csv:isCsv});
+      if(cards.length){openImportForm(text,{csv:isCsv});return;}
+      showToast('未能从该文件中识别出卡片');
+    };
+    rd.readAsText(f);
+    fileInput.value='';
+  });
+  var sample=el('button','btn','载入示例牌组');
+  sample.addEventListener('click',function(){addSampleDeck();render();});
+  row.append(exp,imp,sample);
+  p3.append(row,el('p','hint','建议定期导出备份。换设备时：旧设备导出 → 新设备导入并选择「合并」，手机和电脑的卡片就会合在一起。也支持导入 CSV / TXT / 卡片数组 JSON 文件（导入后选择目标牌组）。'),fileInput);
+  main.append(p3);
+  /* 局域网同步（仅局域网环境显示） */
+  if(isLanHost()){
+  var pSync=el('section','panel');
+  pSync.append(el('h2',null,'局域网同步（电脑 ↔ 手机）'));
+  var syncRow=el('div','btn-row');
+  var pushB=el('button','btn','📤 上传本机数据到服务器');
+  pushB.addEventListener('click',pushSync);
+  var pullB=el('button','btn btn-primary','📥 从服务器同步到本机');
+  pullB.addEventListener('click',pullSync);
+  syncRow.append(pushB,pullB);
+  pSync.append(syncRow,el('p','hint','通过 start.bat 启动的本地服务器中转：在电脑上点「上传」，再在手机上点「从服务器同步」，即可把电脑的牌组合并到手机（不覆盖、不重复）。仅通过 http:// 地址打开时可用，双击 index.html 打开的文件页面不支持。'))
+    main.append(pSync);
+  }
+  /* 安装 */
+  var p4=el('section','panel');
+  p4.append(el('h2',null,'安装与离线使用'));
+  if(deferredPrompt){
+    var inst=el('button','btn btn-primary','📲 安装到设备');
+    inst.addEventListener('click',function(){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(){deferredPrompt=null;render();});
+    });
+    p4.append(inst);
+  }
+  p4.append(el('p','hint','电脑（Chrome/Edge）：地址栏右侧会出现安装图标。手机：用浏览器打开后选择「添加到主屏幕」（iPhone 用 Safari 的分享按钮）。通过 https 或本机 localhost 打开时支持离线使用。'));
+  main.append(p4);
+  /* 危险操作 */
+  var p5=el('section','panel');
+  p5.append(el('h2',null,'危险操作'));
+  var clear=el('button','btn btn-danger','清空全部数据');
+  clear.addEventListener('click',function(){
+    if(confirm('确定清空所有牌组和学习记录吗？建议先导出备份。')&&confirm('再次确认：此操作不可恢复！')){
+      state=freshState();save();showToast('已清空');navigate('#/home');
+    }
+  });
+  var about=el('div','about');
+  about.innerHTML='<p>记忆卡 v1.0 · 本地优先的闪卡学习工具</p><p>所有数据仅保存在当前浏览器的本地存储中，不会上传到任何服务器。</p>';
+  p5.append(clear,about);
+  main.append(p5);
+}
+
+function exportData(){
+  var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='记忆卡备份-'+todayStr()+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  showToast('备份文件已下载');
+}
+
+/* ================= 局域网同步 ================= */
+function syncAvailable(){
+  return /^https?:$/.test(location.protocol);
+}
+function isLanHost(){
+  try{
+    var h=location.hostname||'';
+    return h==='localhost'||/^127\./.test(h)||/^10\./.test(h)||/^192\.168\./.test(h)||/^172\.(1[6-9]|2[0-9]|3[01])\./.test(h);
+  }catch(e){return false;}
+}
+function pushSync(){
+  if(!syncAvailable()){showToast('同步需要通过服务器地址打开（如 http://192.168.x.x:8000），双击 index.html 打开时不支持');return;}
+  showToast('正在上传…');
+  fetch('./sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)})
+    .then(function(r){ if(!r.ok)throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(j){
+      if(j&&j.ok)showToast('已上传：'+j.decks+' 个牌组 / '+j.cards+' 张卡片');
+      else showToast('上传失败：'+(j&&j.message||'未知错误'));
+    })
+    .catch(function(e){ showToast('上传失败：'+(e&&e.message||e)); });
+}
+function pullSync(){
+  if(!syncAvailable()){showToast('同步需要通过服务器地址打开（如 http://192.168.x.x:8000），双击 index.html 打开时不支持');return;}
+  showToast('正在同步…');
+  fetch('./sync').then(function(r){
+    if(r.status===404)throw new Error('服务器上还没有数据，请先在电脑上点「上传」');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(data){
+    if(!data||!Array.isArray(data.decks))throw new Error('同步数据格式不正确');
+    mergeData(data);save();
+    showToast('同步完成：'+data.decks.length+' 个牌组已合并到本机');
+    render();
+  }).catch(function(e){ showToast('同步失败：'+(e&&e.message||e)); });
+}
+
+function askImport(data){
+  var info=el('p','hint','备份包含 '+data.decks.length+' 个牌组。合并会保留本机数据并把两边卡片合到一起；覆盖会用备份完全替换当前数据。');
+  var mergeB=el('button','btn btn-primary','合并（推荐）');
+  mergeB.addEventListener('click',function(){mergeData(data);save();closeModal();showToast('导入完成');render();});
+  var overB=el('button','btn btn-danger','覆盖');
+  overB.addEventListener('click',function(){state=migrate(data);save();closeModal();showToast('已用备份覆盖当前数据');render();});
+  openModal('导入数据',[info],[cancelBtn(),mergeB,overB]);
+}
+
+function normalizeCard(c){
+  return {
+    id:c.id||uid(),
+    front:String(c.front==null?'':c.front),
+    back:String(c.back==null?'':c.back),
+    addedAt:c.addedAt||todayStr(),
+    due:c.due||null,
+    interval:Number(c.interval)||0,
+    ease:Number(c.ease)||2.5,
+    reps:Number(c.reps)||0,
+    lapses:Number(c.lapses)||0,
+    lastReviewed:c.lastReviewed||null
+  };
+}
+
+function mergeData(data){
+  data=migrate(data);
+  var map=new Map(state.decks.map(function(d){return [d.id,d];}));
+  data.decks.forEach(function(d){
+    var t=map.get(d.id);
+    if(t){
+      t.name=d.name||t.name;t.desc=d.desc!=null?d.desc:t.desc;
+      var cm=new Map(t.cards.map(function(c){return [c.id,c];}));
+      d.cards.forEach(function(c){
+        var norm=normalizeCard(c);
+        var cur=cm.get(c.id);
+        if(cur)Object.assign(cur,norm);else t.cards.push(norm);
+      });
+    }else{
+      var nd={id:d.id,createdAt:d.createdAt||todayStr(),name:d.name||'未命名牌组',desc:d.desc||'',cards:d.cards.map(normalizeCard)};
+      state.decks.push(nd);map.set(nd.id,nd);
+    }
+  });
+}
+
+/* ================= 卡片文本智能解析 ================= */
+/* ===PARSER-START=== */
+function normSep(s){return String(s==null?'':s).replace(/[｜丨┃]/g,'|');}
+function stripListPrefix(line){
+  return String(line==null?'':line).replace(/^\s*(?:[-*+]|\d+[.、)）]|[•·])\s*/,'');
+}
+function cleanLabelText(s){
+  s=String(s==null?'':s).trim();
+  s=s.replace(/^\*\*/,'').replace(/\*\*$/,'').trim();
+  return s;
+}
+function isHeaderCell(s){
+  return /^(正面|背面|问题|答案|题目|front|back|question|answer|q|a)$/i.test(String(s==null?'':s).trim());
+}
+function splitCsvLine(line){
+  line=String(line==null?'':line);
+  if(line.charAt(0)==='"'){
+    var end=line.indexOf('"',1);
+    if(end>0){
+      var f=line.slice(1,end);
+      var rest=line.slice(end+1).trim();
+      if(rest.charAt(0)===',')rest=rest.slice(1).trim();
+      if(rest.charAt(0)==='"')rest=rest.slice(1);
+      if(rest.charAt(rest.length-1)==='"')rest=rest.slice(0,-1);
+      return [f,rest];
+    }
+  }
+  var j=line.indexOf(',');
+  if(j<0)return null;
+  return [line.slice(0,j).trim(),line.slice(j+1).trim()];
+}
+/* 把 AI（豆包等）整理的卡片文本解析成 [{front,back}] */
+function parseCardsText(text,opts){
+  opts=opts||{};
+  var out=[];
+  var t=String(text==null?'':text).replace(/\r\n?/g,'\n');
+  var trimmed=t.trim();
+  if(!trimmed)return out;
+  /* 1) JSON（兼容 ```json 代码块包裹） */
+  var jsonText=trimmed.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');
+  if(jsonText.charAt(0)==='['||jsonText.charAt(0)==='{'){
+    try{
+      var data=JSON.parse(jsonText);
+      var arr=null;
+      if(Array.isArray(data))arr=data;
+      else if(data&&Array.isArray(data.cards))arr=data.cards;
+      else if(data&&Array.isArray(data.decks)){
+        arr=[];
+        data.decks.forEach(function(d){if(d&&Array.isArray(d.cards))arr=arr.concat(d.cards);});
+      }
+      if(arr){
+        arr.forEach(function(o){
+          if(!o||typeof o!=='object')return;
+          var f=o.front!=null?o.front:(o.q!=null?o.q:(o.question!=null?o.question:(o['正面']!=null?o['正面']:(o['问题']!=null?o['问题']:''))));
+          var b=o.back!=null?o.back:(o.a!=null?o.a:(o.answer!=null?o.answer:(o['背面']!=null?o['背面']:(o['答案']!=null?o['答案']:''))));
+          f=String(f==null?'':f).trim();
+          b=String(b==null?'':b).trim();
+          if(f&&b)out.push({front:f,back:b});
+        });
+        return out;
+      }
+    }catch(e){/* 不是合法 JSON，按普通文本解析 */}
+  }
+  var lines=t.split('\n');
+  var BF=/^\s*[-*+#>0-9.、)）•·]*(\*\*)?\s*(Q|问|问题|正面|Front|Question)\s*(\*\*)?\s*[：:]\s*(.*)$/i;
+  var BB=/^\s*[-*+#>0-9.、)）•·]*(\*\*)?\s*(A|答|答案|背面|Back|Answer)\s*(\*\*)?\s*[：:]\s*(.*)$/i;
+  var INLINE=/^\s*[-*+#>0-9.、)）•·]*\s*(?:Q|问|问题|正面|Question|Front)\s*[：:]\s*(.+?)\s*(?:A|答|答案|背面|Answer|Back)\s*[：:]\s*(.+?)\s*$/i;
+  /* 2) 块式（多行一张）：优先尝试 */
+  var blocks=[],cur=null;
+  for(var i=0;i<lines.length;i++){
+    var fm=lines[i].match(BF);
+    if(fm){
+      if(cur){cur.front=cur.front.trim();cur.back=cur.back.trim();if(cur.front&&cur.back)blocks.push(cur);}
+      cur={front:cleanLabelText(fm[4]),back:''};
+      continue;
+    }
+    var bm=lines[i].match(BB);
+    if(bm){
+      if(cur)cur.back=cleanLabelText(bm[4]);
+      continue;
+    }
+    if(cur){
+      if(!cur.back)cur.front=(cur.front?cur.front+'\n':'')+lines[i].trim();
+      else cur.back=(cur.back?cur.back+'\n':'')+lines[i].trim();
+    }
+  }
+  if(cur){cur.front=cur.front.trim();cur.back=cur.back.trim();if(cur.front&&cur.back)blocks.push(cur);}
+  if(blocks.length)return blocks;
+  /* 3) 行式：Markdown 表格 / Q&A / 竖线 / Tab / CSV */
+  for(var k=0;k<lines.length;k++){
+    var line=lines[k];
+    var s=line.trim();
+    if(!s)continue;
+    if(/^\|.*\|$/.test(s)){
+      var cells=s.split('|');
+      var inner=cells.slice(1,-1);
+      if(inner.length>=2){
+        var f1=cleanLabelText(inner[0]),b1=cleanLabelText(inner[1]);
+        if(/^:?-{2,}:?$/.test(f1)||/^:?-{2,}:?$/.test(b1))continue;
+        if(isHeaderCell(f1)&&isHeaderCell(b1))continue;
+        if(f1&&b1)out.push({front:f1,back:b1});
+      }
+      continue;
+    }
+    var qa=line.match(INLINE);
+    if(qa){
+      var qf=cleanLabelText(qa[1]),qb=cleanLabelText(qa[2]);
+      if(qf&&qb&&!(isHeaderCell(qf)&&isHeaderCell(qb)))out.push({front:qf,back:qb});
+      continue;
+    }
+    var s2=normSep(stripListPrefix(line)).trim();
+    var idx=s2.indexOf('|');
+    if(idx>0){
+      var pf=cleanLabelText(s2.slice(0,idx)),pb=cleanLabelText(s2.slice(idx+1));
+      if(pf&&pb&&!(isHeaderCell(pf)&&isHeaderCell(pb)))out.push({front:pf,back:pb});
+      continue;
+    }
+    if(opts.csv||s2.indexOf('\t')>=0){
+      var pair=null;
+      if(opts.csv)pair=splitCsvLine(s2);
+      else{
+        var ti=s2.indexOf('\t');
+        if(ti>0)pair=[s2.slice(0,ti).trim(),s2.slice(ti+1).trim()];
+      }
+      if(pair&&pair[0]&&pair[1]&&!(isHeaderCell(pair[0])&&isHeaderCell(pair[1]))){
+        out.push({front:cleanLabelText(pair[0]),back:cleanLabelText(pair[1])});
+      }
+    }
+  }
+  return out;
+}
+/* ===PARSER-END=== */
+
+/* ================= 示例牌组 ================= */
+var SAMPLE=[
+  ['abandon','v. 放弃；抛弃\nThey had to abandon the plan.'],
+  ['achieve','v. 实现；达到\nShe achieved her goal.'],
+  ['benefit','n. 好处 v. 受益\nExercise has many benefits.'],
+  ['curious','adj. 好奇的\nI am curious about the answer.'],
+  ['determine','v. 决定；下决心\nHe determined to succeed.'],
+  ['efficient','adj. 高效的\nThis method is very efficient.'],
+  ['gradually','adv. 逐渐地\nThe weather gradually improved.'],
+  ['maintain','v. 维持；保养\nMaintain a healthy diet.'],
+  ['掩耳盗铃','比喻自己欺骗自己，明明掩盖不住还偏要掩盖。'],
+  ['杯弓蛇影','疑神疑鬼、自相惊扰，把错觉当真。'],
+  ['画蛇添足','多此一举，反而弄巧成拙。'],
+  ['亡羊补牢','出了问题后及时补救，还不算晚。']
+];
+function addSampleDeck(){
+  if(state.decks.some(function(d){return d.name==='示例 · 英语核心词汇';})){
+    showToast('示例牌组已存在');return;
+  }
+  var d=newDeck('示例 · 英语核心词汇','内置示例，可在「浏览」页删除卡片');
+  d.cards=SAMPLE.map(function(p){return newCard(p[0],p[1]);});
+  state.decks.unshift(d);
+  save();showToast('已载入示例牌组');
+}
+
+/* ================= 弹窗 ================= */
+function openModal(title,children,actions){
+  var dlg=el('div','dialog');
+  var hd=el('div','dialog-head');
+  var closeB=el('button','icon-btn','✕');closeB.setAttribute('aria-label','关闭');
+  closeB.addEventListener('click',closeModal);
+  hd.append(el('h3',null,title),closeB);
+  var body=el('div','dialog-body');
+  children.forEach(function(c){body.append(c);});
+  var foot=el('div','dialog-foot');
+  actions.forEach(function(a){foot.append(a);});
+  dlg.append(hd,body,foot);
+  overlay.innerHTML='';overlay.append(dlg);
+  overlay.classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  var first=body.querySelector('input,textarea');
+  if(first)setTimeout(function(){try{first.focus();}catch(e){}},60);
+}
+function closeModal(){
+  overlay.classList.add('hidden');overlay.innerHTML='';
+  document.body.classList.remove('modal-open');
+}
+function field(label,ctrl){
+  var w=el('label','field');
+  w.append(el('span','field-label',label),ctrl);
+  return w;
+}
+function cancelBtn(){
+  var b=el('button','btn','取消');
+  b.addEventListener('click',closeModal);
+  return b;
+}
+overlay.addEventListener('click',function(e){if(e.target===overlay)closeModal();});
+
+function openDeckForm(deck){
+  var isEdit=!!deck;
+  var name=el('input','input');name.placeholder='牌组名称（如：英语单词）';if(deck)name.value=deck.name;
+  var desc=el('input','input');desc.placeholder='简介（可选）';if(deck)desc.value=deck.desc||'';
+  var ok=el('button','btn btn-primary',isEdit?'保存':'创建');
+  ok.addEventListener('click',function(){
+    var n=name.value.trim();
+    if(!n){showToast('请输入牌组名称');name.focus();return;}
+    if(isEdit){deck.name=n;deck.desc=desc.value.trim();showToast('已保存');}
+    else{state.decks.unshift(newDeck(n,desc.value.trim()));showToast('牌组已创建');}
+    save();closeModal();render();
+  });
+  openModal(isEdit?'编辑牌组':'新建牌组',[field('名称',name),field('简介',desc)],[cancelBtn(),ok]);
+}
+
+function openCardForm(deck,card){
+  var isEdit=!!card;
+  var front=el('textarea','input');front.rows=4;front.placeholder='正面（问题）';if(card)front.value=card.front;
+  var back=el('textarea','input');back.rows=4;back.placeholder='背面（答案）';if(card)back.value=card.back;
+  var ok=el('button','btn btn-primary',isEdit?'保存':'添加');
+  ok.addEventListener('click',function(){
+    var f=front.value.trim(),b=back.value.trim();
+    if(!f||!b){showToast('正面和背面都不能为空');return;}
+    if(isEdit){card.front=f;card.back=b;showToast('已保存');}
+    else{deck.cards.unshift(newCard(f,b));showToast('已添加卡片');}
+    save();closeModal();render();
+  });
+  openModal(isEdit?'编辑卡片':'添加卡片',[field('正面',front),field('背面',back)],[cancelBtn(),ok]);
+}
+
+function openBatchForm(deck){
+  var ta=el('textarea','input');ta.rows=8;ta.placeholder='每行一张卡片，正面和背面用 | 分隔，例如：\napple | 苹果\nbook | 书\n\n也支持 Markdown 表格、Q:/A:、正面：/背面：、JSON 数组等格式。';
+  var countEl=el('div','import-count');
+  function updateCount(){
+    var n=parseCardsText(ta.value).length;
+    countEl.innerHTML=n?'<span class="chip chip-new">已识别 <b>'+n+'</b> 张卡片</span>':'';
+  }
+  ta.addEventListener('input',updateCount);
+  var ok=el('button','btn btn-primary','添加');
+  ok.addEventListener('click',function(){
+    var cards=parseCardsText(ta.value);
+    if(!cards.length){showToast('没有识别到有效卡片，请检查格式');return;}
+    deck.cards=deck.cards.concat(cards.map(function(p){return newCard(p.front,p.back);}));
+    save();closeModal();showToast('已添加 '+cards.length+' 张卡片');render();
+  });
+  openModal('批量添加卡片',[field('内容',ta),countEl,el('p','hint','格式：正面 | 背面（每行一张），也支持 Markdown 表格、Q:/A:、正面：/背面：、JSON 数组。')],[cancelBtn(),ok]);
+}
+
+function openImportForm(initialText,parseOpts){
+  parseOpts=parseOpts||{};
+  var targetNew=el('input','');targetNew.type='radio';targetNew.name='impTarget';targetNew.value='new';targetNew.checked=true;
+  var targetOld=el('input','');targetOld.type='radio';targetOld.name='impTarget';targetOld.value='old';
+  if(!state.decks.length)targetOld.disabled=true;
+  var nameBox=el('div','');
+  var nameInput=el('input','input');nameInput.placeholder='新牌组名称（如：豆包知识卡）';
+  nameBox.append(field('新牌组名称',nameInput));
+  var selBox=el('div','hidden');
+  var sel=el('select','input');
+  state.decks.forEach(function(d){
+    var o=document.createElement('option');o.value=d.id;o.textContent=d.name||'未命名牌组';sel.append(o);
+  });
+  selBox.append(field('导入到牌组',sel));
+  var targetRow=el('div','target-row');
+  var lbl1=el('label','theme-option');lbl1.append(targetNew,el('span',null,'新建牌组'));
+  var lbl2=el('label','theme-option');lbl2.append(targetOld,el('span',null,'导入到现有牌组'));
+  targetRow.append(lbl1,lbl2);
+  function syncTarget(){
+    var isNew=targetNew.checked;
+    nameBox.classList.toggle('hidden',!isNew);
+    selBox.classList.toggle('hidden',isNew);
+  }
+  targetNew.addEventListener('change',syncTarget);
+  targetOld.addEventListener('change',syncTarget);
+  var ta=el('textarea','input');ta.rows=10;
+  ta.placeholder='把 AI（豆包等）整理好的卡片粘贴到这里，每行一张：\n正面 | 背面\n\n也支持：\n· Markdown 表格\n· Q: 问题  A: 答案\n· 正面：… / 背面：… 块式\n· JSON 数组 [{"q":"…","a":"…"}]';
+  if(initialText)ta.value=initialText;
+  var countEl=el('div','import-count');
+  function updateCount(){
+    var n=parseCardsText(ta.value,parseOpts).length;
+    if(n)countEl.innerHTML='<span class="chip chip-new">已识别 <b>'+n+'</b> 张卡片</span>';
+    else countEl.innerHTML='<span class="chip">等待粘贴内容…</span>';
+  }
+  ta.addEventListener('input',updateCount);
+  updateCount();
+  var ok=el('button','btn btn-primary','导入');
+  ok.addEventListener('click',function(){
+    var cards=parseCardsText(ta.value,parseOpts);
+    if(!cards.length){showToast('没有识别到有效卡片，请检查格式');ta.focus();return;}
+    var deck=null;
+    if(targetNew.checked){
+      var n=nameInput.value.trim();
+      if(!n){showToast('请给新牌组起个名字');nameInput.focus();return;}
+      deck=newDeck(n,'');
+      state.decks.unshift(deck);
+    }else{
+      deck=getDeck(sel.value);
+      if(!deck){showToast('请选择要导入的牌组');return;}
+    }
+    deck.cards=deck.cards.concat(cards.map(function(p){return newCard(p.front,p.back);}));
+    save();closeModal();
+    showToast('已导入 '+cards.length+' 张卡片');
+    navigate('#/deck/'+deck.id);
+  });
+  openModal('导入记忆卡',[
+    el('p','hint','粘贴 AI（豆包等）整理好的卡片文本，自动识别格式并实时预览数量。'),
+    targetRow,nameBox,selBox,
+    field('卡片内容',ta),countEl
+  ],[cancelBtn(),ok]);
+}
+
+/* ================= 键盘 ================= */
+function onKey(e){
+  if(!overlay.classList.contains('hidden')){if(e.key==='Escape')closeModal();return;}
+  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  var r=parseHash();
+  if(r.h!=='study'||!session)return;
+  if(e.key==='Escape'){session=null;navigate('#/home');return;}
+  if(!session.flipped){
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();var c=$('.study-card');if(c)flipCard(c);}
+    return;
+  }
+  var map={'1':'again','2':'hard','3':'good','4':'easy'};
+  if(map[e.key]){e.preventDefault();grade(map[e.key]);}
+}
+window.addEventListener('keydown',onKey);
+
+/* ================= 启动 ================= */
+function init(){
+  initState();
+  applyTheme();
+  applyFontSize();
+  try{
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){
+      if(state.settings.theme==='auto')applyTheme();
+    });
+  }catch(e){}
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+    try{navigator.serviceWorker.register('./sw.js').catch(function(){});}catch(e){}
+  }
+  render();
+}
+init();
+</script>
+</body>
+</html>
