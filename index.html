@@ -854,19 +854,24 @@ function renderSettings(){
   row.append(exp,imp,sample);
   p3.append(row,el('p','hint','建议定期导出备份。换设备时：旧设备导出 → 新设备导入并选择「合并」，手机和电脑的卡片就会合在一起。也支持导入 CSV / TXT / 卡片数组 JSON 文件（导入后选择目标牌组）。'),fileInput);
   main.append(p3);
-  /* 局域网同步（仅局域网环境显示） */
-  if(isLanHost()){
+  /* 数据同步 */
   var pSync=el('section','panel');
-  pSync.append(el('h2',null,'局域网同步（电脑 ↔ 手机）'));
-  var syncRow=el('div','btn-row');
-  var pushB=el('button','btn','📤 上传本机数据到服务器');
-  pushB.addEventListener('click',pushSync);
-  var pullB=el('button','btn btn-primary','📥 从服务器同步到本机');
-  pullB.addEventListener('click',pullSync);
-  syncRow.append(pushB,pullB);
-  pSync.append(syncRow,el('p','hint','通过 start.bat 启动的本地服务器中转：在电脑上点「上传」，再在手机上点「从服务器同步」，即可把电脑的牌组合并到手机（不覆盖、不重复）。仅通过 http:// 地址打开时可用，双击 index.html 打开的文件页面不支持。'))
-    main.append(pSync);
+  pSync.append(el('h2',null,'数据同步'));
+  var cloudRow=el('div','btn-row');
+  var cloudB=el('button','btn btn-primary','📥 从云端同步最新卡片');
+  cloudB.addEventListener('click',pullCloudSync);
+  cloudRow.append(cloudB);
+  pSync.append(cloudRow,el('p','hint','每天更新完卡片后点这里：自动把云端最新卡片数据合并到本机（旧卡不会重复）。通过 http(s) 地址打开时可用。'));
+  if(isLanHost()){
+    var syncRow2=el('div','btn-row');
+    var pushB2=el('button','btn','📤 上传本机数据到服务器');
+    pushB2.addEventListener('click',pushSync);
+    var pullB2=el('button','btn','📥 从服务器同步到本机');
+    pullB2.addEventListener('click',pullSync);
+    syncRow2.append(pushB2,pullB2);
+    pSync.append(syncRow2,el('p','hint','局域网模式（同一 Wi-Fi + start.bat 启动的本地服务器）：电脑上传、手机同步，数据不上外网。'));
   }
+  main.append(pSync);
   /* 安装 */
   var p4=el('section','panel');
   p4.append(el('h2',null,'安装与离线使用'));
@@ -937,6 +942,22 @@ function pullSync(){
     if(!data||!Array.isArray(data.decks))throw new Error('同步数据格式不正确');
     mergeData(data);save();
     showToast('同步完成：'+data.decks.length+' 个牌组已合并到本机');
+    render();
+  }).catch(function(e){ showToast('同步失败：'+(e&&e.message||e)); });
+}
+function pullCloudSync(){
+  if(!syncAvailable()){showToast('云端同步需要通过 http(s) 地址打开应用（如 GitHub 部署地址）');return;}
+  showToast('正在同步最新卡片…');
+  fetch('./cards.json').then(function(r){
+    if(r.status===404)throw new Error('云端还没有卡片数据，请稍后再试');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(data){
+    if(!data||!Array.isArray(data.decks))throw new Error('卡片数据格式不正确');
+    var total=0;
+    data.decks.forEach(function(d){ total+=Array.isArray(d.cards)?d.cards.length:0; });
+    mergeData(data);save();
+    showToast('同步完成：'+data.decks.length+' 个牌组 / '+total+' 张卡片已合并到本机');
     render();
   }).catch(function(e){ showToast('同步失败：'+(e&&e.message||e)); });
 }
