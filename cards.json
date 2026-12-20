@@ -1260,7 +1260,7 @@
     {
       "id": "deck-k8s-core",
       "name": "K8s 核心认知与实操",
-      "desc": "K8s 学习日志第1-8天全部知识点（核心概念/环境前置/kubectl/Deployment/Service/NodePort/Namespace/YAML/三探针/ConfigMap与Secret）",
+      "desc": "K8s 学习日志第1-8天全部知识点（核心概念/环境前置/kubectl/Deployment/Service/NodePort/Namespace/YAML/三探针/ConfigMap与Secret 创建与挂载全流程）",
       "createdAt": "2026-12-18",
       "cards": [
         {
@@ -2251,6 +2251,66 @@
           "id": "k8s-083",
           "front": "ConfigMap/Secret 使用的必记坑点？",
           "back": "1 挂载覆盖目标目录（保留其他文件用 subPath）；2 环境变量不热更新；3 Secret 只是编码不是加密；4 默认建议不超过 1MB，太大会影响 etcd 性能；5 键名要符合 Linux 文件名规范、不能有特殊字符；6 引用不存在的 ConfigMap/Secret，Pod 会启动失败。",
+          "addedAt": "2026-12-20",
+          "due": null,
+          "interval": 0,
+          "ease": 2.5,
+          "reps": 0,
+          "lapses": 0,
+          "lastReviewed": null
+        },
+        {
+          "id": "k8s-084",
+          "front": "ConfigMap 的两种创建方式？",
+          "back": "命令行快速创建：kubectl create configmap nginx-html --from-file=index.html（从文件导入，文件名会变成键名）；kubectl create configmap app-config --from-literal=ENV=test --from-literal=LOG_LEVEL=info（--from-literal 直接写 key=value）。YAML 声明式创建是生产标准，推荐使用。",
+          "addedAt": "2026-12-20",
+          "due": null,
+          "interval": 0,
+          "ease": 2.5,
+          "reps": 0,
+          "lapses": 0,
+          "lastReviewed": null
+        },
+        {
+          "id": "k8s-085",
+          "front": "YAML 声明式 ConfigMap 的 data 结构？",
+          "back": "apiVersion: v1、kind: ConfigMap、metadata.name 定义名称；data 下面是配置内容：键是文件名、值是文件内容；值后面加 | 表示多行字符串（如 index.html: | 下面写多行 HTML）。",
+          "addedAt": "2026-12-20",
+          "due": null,
+          "interval": 0,
+          "ease": 2.5,
+          "reps": 0,
+          "lapses": 0,
+          "lastReviewed": null
+        },
+        {
+          "id": "k8s-086",
+          "front": "把 ConfigMap 挂载成文件的完整机制？",
+          "back": "两步：先在 Pod 的 volumes 里定义一个指向 ConfigMap 的卷（configMap: name: xxx），再在容器的 volumeMounts 里挂到指定路径（mountPath）；容器启动后，ConfigMap 里每个键都会变成该目录下的一个文件（适合配置文件、HTML 页面）。",
+          "addedAt": "2026-12-20",
+          "due": null,
+          "interval": 0,
+          "ease": 2.5,
+          "reps": 0,
+          "lapses": 0,
+          "lastReviewed": null
+        },
+        {
+          "id": "k8s-087",
+          "front": "把 ConfigMap 挂载成环境变量（configMapKeyRef）？",
+          "back": "适合少量键值对：env: - name: ENV → valueFrom: configMapKeyRef: name: app-config、key: ENV；容器里 echo $ENV 就能拿到值（与 Secret 的 secretKeyRef 结构一致，只是引用类型不同）。",
+          "addedAt": "2026-12-20",
+          "due": null,
+          "interval": 0,
+          "ease": 2.5,
+          "reps": 0,
+          "lapses": 0,
+          "lastReviewed": null
+        },
+        {
+          "id": "k8s-088",
+          "front": "让 nginx 加载 ConfigMap 新配置的两条命令？",
+          "back": "文件挂载会自动同步（约几十秒延迟）但应用不会自动重载：方法一 平滑重载、不重启容器：kubectl exec <Pod名> -- nginx -s reload；方法二 滚动重启整个 Deployment（逐个替换 Pod、服务不中断）：kubectl rollout restart deployment <Deployment名>。",
           "addedAt": "2026-12-20",
           "due": null,
           "interval": 0,
