@@ -4,7 +4,7 @@
     {
       "id": "deck-ops-linux",
       "name": "运维知识复习（Linux 核心命令篇）",
-      "desc": "运维学习日志全部知识点（11-12 至 12-20：Linux 命令/网络/SSH/apt/tar/scp/综合复习订正/Vim 与 .vimrc 配置）",
+      "desc": "运维学习日志全部知识点（11-12 至 12-20：Linux 命令/网络/SSH/apt/tar/scp/综合复习订正/Vim 与 .vimrc 配置）共 104 张卡片",
       "createdAt": "2026-12-18",
       "cards": [
         {
@@ -1260,7 +1260,7 @@
     {
       "id": "deck-k8s-core",
       "name": "K8s 核心认知与实操",
-      "desc": "K8s 学习日志第1-8天全部知识点（核心概念/环境前置/kubectl/Deployment/Service/NodePort/Namespace/YAML/三探针/ConfigMap与Secret 创建与挂载全流程）",
+      "desc": "K8s 学习日志第1-8天全部知识点（核心概念/环境前置/kubectl/Deployment/Service/NodePort/Namespace/YAML/三探针/ConfigMap与Secret 创建与挂载全流程）共 88 张卡片",
       "createdAt": "2026-12-18",
       "cards": [
         {
